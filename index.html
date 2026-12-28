@@ -1,117 +1,92 @@
 <!doctype html>
 <html lang="en">
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Vice Horizon</title>
-  <style>
-    * { box-sizing: border-box; }
-    body { margin: 0; overflow: hidden; background: #09101a; font-family: Inter, system-ui, sans-serif; }
-    canvas { display:block; width:100vw; height:100vh; }
-    #hud { position:fixed; inset:0; pointer-events:none; color:white; text-shadow:0 2px 4px #000; }
-    #top { position:absolute; left:24px; top:18px; }
-    #brand { font-size:14px; letter-spacing:.24em; font-weight:900; color:#e9c6ff; }
-    #mission { margin-top:8px; font-size:18px; font-weight:800; }
-    #minimap { position:absolute; right:24px; top:20px; width:180px; height:180px; border:3px solid rgba(255,255,255,.75); border-radius:50%; background:rgba(9,13,20,.84); overflow:hidden; box-shadow:0 8px 25px #0008; }
-    #stats { position:absolute; left:24px; bottom:24px; }
-    #health { width:220px; height:11px; border:2px solid #fff; background:#5b1635; transform:skew(-12deg); }
-    #healthFill { height:100%; background:linear-gradient(90deg,#ff416c,#ffca7a); transition:.2s; }
-    #cash { margin-top:8px; font-size:23px; font-weight:900; color:#86f7b2; }
-    #stars { position:absolute; right:28px; bottom:22px; font-size:26px; letter-spacing:5px; }
-    #controls { position:absolute; right:24px; bottom:64px; width:180px; text-align:right; font-size:12px; opacity:.8; }
-    #toast { position:absolute; left:50%; top:15%; transform:translateX(-50%); padding:12px 18px; background:#111827d9; border-radius:8px; border:1px solid #ffffff30; opacity:0; transition:.25s; font-weight:800; }
-    #toast.show { opacity:1; }
-  </style>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>Neon District</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght:wght@600;700;800&family=Inter:wght@600;800&display=swap');
+*{box-sizing:border-box}html,body{width:100%;height:100%;margin:0;overflow:hidden;background:#080912;font-family:Inter,system-ui,sans-serif;user-select:none}canvas{display:block}#game{width:100vw;height:100vh}#hud{position:fixed;inset:0;pointer-events:none;color:#fff;text-shadow:0 2px 8px #000}
+#brand{position:absolute;top:20px;left:26px}.eyebrow{font-family:'Barlow Condensed',sans-serif;font-size:13px;letter-spacing:.32em;color:#ffb7e4}.brandline{font-family:'Barlow Condensed',sans-serif;font-size:28px;font-weight:800;font-style:italic;letter-spacing:.05em}.brandline b{color:#ff4fb8}
+#mission{position:absolute;left:26px;top:82px;width:310px;padding:12px 14px;border-left:3px solid #ff4fb8;background:linear-gradient(90deg,#111522dd,#11152255);clip-path:polygon(0 0,96% 0,100% 100%,0 100%}.mission-kicker{font-family:'Barlow Condensed';font-size:12px;color:#f8b7d5;letter-spacing:.18em}#missionName{margin-top:3px;font-family:'Barlow Condensed';font-size:20px;font-weight:800}
+#stats{position:absolute;right:24px;top:18px;text-align:right}.money{font-family:'Barlow Condensed';font-size:28px;font-weight:800;color:#91ffc5}#stars{height:26px;margin-top:4px;font-size:21px;letter-spacing:4px;color:#ffe369}
+#speed{position:absolute;right:26px;bottom:26px;width:145px;height:145px;border-radius:50%;background:radial-gradient(circle,#111827cc 54%,#050711aa 55%,#050711aa 62%,transparent 63%);border:2px solid #ffffff20;text-align:center;display:flex;align-items:center;justify-content:center;flex-direction:column}#speedNum{font-family:'Barlow Condensed';font-size:43px;font-weight:800;line-height:.85}#speedUnit{font-size:10px;letter-spacing:.25em;color:#aeb8ca}#gear{position:absolute;bottom:-7px;font-family:'Barlow Condensed';font-size:14px;color:#ff77bd}
+#health{position:absolute;left:26px;bottom:28px;width:220px}.barlabel{display:flex;justify-content:space-between;font-family:'Barlow Condensed';font-size:12px;letter-spacing:.12em}.bar{height:9px;margin-top:5px;background:#3e1733;border:1px solid #fff3;transform:skew(-14deg)}#healthFill{height:100%;width:100%;background:linear-gradient(90deg,#ff3a72,#ffcf6b)}
+#minimapWrap{position:absolute;right:24px;top:82px;width:190px;height:190px;border:2px solid #ffffff55;border-radius:50%;box-shadow:0 10px 30px #0009;overflow:hidden;background:#171e29}.north{position:absolute;z-index:2;top:8px;left:50%;transform:translateX(-50%);font-family:'Barlow Condensed';font-size:11px;color:#fff}#minimap{width:190px;height:190px}
+#toast{position:absolute;left:50%;top:17%;transform:translate(-50%,-20px);padding:11px 18px;border-radius:3px;background:#111522ee;border:1px solid #ff70bd88;font-family:'Barlow Condensed';font-size:17px;font-weight:800;opacity:0;transition:.25s}#toast.show{opacity:1;transform:translate(-50%,0)}
+#controlsHint{position:absolute;left:26px;bottom:62px;font-size:10px;line-height:1.7;color:#d2d7e8;opacity:.75}
+#touch{display:none;position:fixed;inset:0;pointer-events:none} .touchbtn{pointer-events:auto;position:absolute;border:1px solid #ffffff55;border-radius:50%;background:#11182788;color:#fff;font-weight:800;display:flex;align-items:center;justify-content:center;backdrop-filter:blur(4px)}#leftPad{left:24px;bottom:28px;width:150px;height:150px}#touchDrive{left:50%;top:50%;transform:translate(-50%,-50%);width:64px;height:64px;border-radius:50%;background:#ffffff10}.touch-action{right:20px;bottom:25px;width:62px;height:62px}.touch-action:nth-last-child(1){right:92px;bottom:92px}
+@media(max-width:800px),(pointer:coarse){#controlsHint{display:none}#touch{display:block}#minimapWrap{width:130px;height:130px;right:12px;top:66px}#minimap{width:130px;height:130px}#brand{top:12px;left:14px}.brandline{font-size:21px}#mission{left:14px;top:61px;width:235px}#stats{right:12px;top:10px}.money{font-size:22px}#speed{width:110px;height:110px;right:12px;bottom:12px}#speedNum{font-size:34px}#health{left:14px;bottom:14px;width:150px}}
+</style>
 </head>
 <body>
-  <canvas id="game"></canvas>
-  <div id="hud">
-    <div id="top"><div id="brand">VICE HORIZON</div><div id="mission">MISSION 1 · Reach the neon marker</div></div>
-    <canvas id="minimap"></canvas>
-    <div id="stats"><div id="health"><div id="healthFill"></div></div><div id="cash">$ <span id="money">0</span></div></div>
-    <div id="stars">☆☆☆☆☆</div>
-    <div id="controls">WASD / ARROWS · Move & Drive<br>E · Enter / Exit · F · Shoot</div>
-    <div id="toast"></div>
-  </div>
+<canvas id="game"></canvas>
+<div id="hud">
+  <div id="brand"><div class="eyebrow">CITY OF</div><div class="brandline">NEON <b>DISTRICT</b></div></div>
+  <div id="mission"><div class="mission-kicker">CURRENT OBJECTIVE</div><div id="missionName">1 · Drive to the pink marker</div></div>
+  <div id="stats"><div class="money">$ <span id="money">0</span></div><div id="stars">☆☆☆☆☆</div></div>
+  <div id="minimapWrap"><div class="north">N</div><canvas id="minimap"></canvas></div>
+  <div id="health"><div class="barlabel"><span>HEALTH</span><span id="healthText">100</span></div><div class="bar"><div id="healthFill"></div></div></div>
+  <div id="controlsHint">WASD / ARROWS — DRIVE<br>SHIFT — BRAKE &nbsp; E — ENTER / EXIT<br>F — FIRE &nbsp; P — PAUSE</div>
+  <div id="speed"><div id="speedNum">0</div><div id="speedUnit">KM/H</div><div id="gear">N</div></div>
+  <div id="toast"></div>
+</div>
+<div id="touch"><div id="leftPad" class="touchbtn"><div id="touchDrive">DRIVE</div></div><div id="enterBtn" class="touchbtn touch-action">E</div><div id="fireBtn" class="touchbtn touch-action" style="right:20px;bottom:100px">F</div></div>
 <script>
-const canvas=document.getElementById('game'), ctx=canvas.getContext('2d');
-const mapCanvas=document.getElementById('minimap'), mctx=mapCanvas.getContext('2d');
-let W,H,DPR;
-function resize(){DPR=Math.min(devicePixelRatio||1,2); W=innerWidth;H=innerHeight;canvas.width=W*DPR;canvas.height=H*DPR;canvas.style.width=W+'px';canvas.style.height=H+'px';ctx.setTransform(DPR,0,0,DPR,0,0);mapCanvas.width=180;mapCanvas.height=180;}resize();addEventListener('resize',resize);
-
-const keys={};addEventListener('keydown',e=>{keys[e.key.toLower?e.key.toLower():e.key]=true;if(e.key==='e'||e.key==='E')enterExit();if(e.key==='f'||e.key==='F')shoot();});addEventListener('keyup',e=>keys[e.key.toLower?e.key.toLower():e.key]=false);
-const player={x:500,y:500,a:0,vx:0,vy:0,health:100,inCar:null,money:0,wanted:0};
-const cars=[],people=[],shots=[];
-const world=2200;
-const roadXs=[260,620,980,1340,1700];
-const roadYs=[260,620,980,1340,1700];
-
-function rnd(n){return Math.random()*n-n/2}
-for(let i=0;i<18;i++) cars.push({x:roadXs[i%5]+rnd(35),y:roadYs[(i*3)%5]+rnd(35),a:i%2?Math.PI/2:0,speed:35+Math.random()*25,color:['#ef476f','#06d6a0','#ffd166','#4cc9f0','#9d4edd'][i%5],occupied:false});
-for(let i=0;i<55;i++) people.push({x:80+Math.random()*(world-160),y:80+Math.random()*(world-160),a:Math.random()*6.28,vx:rnd(8),vy:rnd(8),alive:true,hit:0});
-
-let mission=0, checkpoint={x:1700,y:1700,r:55};
-function toast(t){const el=document.getElementById('toast');el.textContent=t;el.classList.add('show');setTimeout(()=>el.classList.remove('show'),1800)}
-
-function enterExit(){
-  if(player.inCar){player.inCar.occupied=false;player.x=player.inCar.x+Math.cos(player.inCar.a+Math.PI/2)*32;player.y=player.inCar.y+Math.sin(player.inCar.a+Math.PI/2)*32;player.inCar=null;toast('Exited vehicle');}
-  else{for(const c of cars){if(Math.hypot(c.x-player.x,c.y-player.y)<45){player.inCar=c;c.occupied=true;toast('Vehicle acquired');break}}}
-}
-function shoot(){shots.push({x:player.inCar?player.inCar.x:player.x,y:player.inCar?player.inCar.y:player.y,a:player.inCar?player.inCar.a:player.a,life:.7});player.wanted=Math.min(5,player.wanted+.5)}
-
+const canvas=document.getElementById('game'),ctx=canvas.getContext('2d');
+const mini=document.getElementById('minimap'),mctx=mini.getContext('2d');
+let W,H,DPR;function resize(){DPR=Math.min(devicePixelRatio||1,2);W=innerWidth;H=innerHeight;canvas.width=W*DPR;canvas.height=H*DPR;canvas.style.width=W+'px';canvas.style.height=H+'px';ctx.setTransform(DPR,0,0,DPR,0,0);const mw=innerWidth<=800?130:190;mini.width=mini.height=mw}resize();addEventListener('resize',resize);
+const keys={},WORLD=2400,roads=[300,600,900,1200,1500,1800,2100];
+addEventListener('keydown',e=>{const k=e.key.toLowerCase();keys[k]=true;if(k==='e')enterExit();if(k==='f')shoot();if(k==='p')paused=!paused});addEventListener('keyup',e=>keys[e.key.toLowerCase()]=false);
+const player={x:570,y:600,a:Math.PI/2,vx:0,vy:0,health:100,inCar:null,money:0,wanted:0,inv:0};
+const cars=[],people=[],shots=[],particles=[],pickups=[];
+const colors=['#ff3c78','#48d9c7','#ffc857','#3b82f6','#a78bfa','#ec4899'];
+for(let i=0;i<28;i++){const vertical=i%2===0;const r=roads[(i*5)%roads.length];cars.push({x:vertical?r+((i%3)-1)*28:100+Math.random()*2200,y:vertical?100+Math.random()*2200:r+((i%3)-1)*28,a:vertical?(i%4?Math.PI/2:Math.PI*1.5):(i%4?0:Math.PI),speed:35+Math.random()*55,color:colors[i%colors.length],ai:true,occupied:false,w:38,h:20,health:100})}
+for(let i=0;i<62;i++)people.push({x:40+Math.random()*(WORLD-80),y:40+Math.random()*(WORLD-80),vx:(Math.random()-.5)*20,vy:(Math.random()-.5)*20,alive:true,t:Math.random()*10});
+let mission=0;let checkpoint={x:2100,y:2100,r:58};
+const missionNames=['1 · Drive to the pink marker','2 · Reach the Marina','3 · Escape downtown','4 · Deliver the hot car','FREE ROAM · Explore Neon District'];
+for(let i=0;i<14;i++)pickups.push({x:250+Math.random()*1900,y:250+Math.random()*1900,t:0,active:true});
+let paused=false,flash=0,screenShake=0;
+function toast(t){const el=document.getElementById('toast');el.textContent=t;el.classList.add('show');clearTimeout(toast.timer);toast.timer=setTimeout(()=>el.classList.remove('show'),1800)}
+function enterExit(){if(player.inCar){const c=player.inCar;c.occupied=false;let side=c.a+Math.PI/2;player.x=c.x+Math.cos(side)*38;player.y=c.y+Math.sin(side)*38;player.inCar=null;toast('EXITED VEHICLE')}else{let best=null,bd=46;for(const c of cars){const d=Math.hypot(c.x-player.x,c.y-player.y);if(d<bd){bd=d;best=c}}if(best){player.inCar=best;best.occupied=true;player.x=best.x;player.y=best.y;toast('VEHICLE ACQUIRED')}}}
+function shoot(){shots.push({x:player.inCar?player.inCar.x:player.x,y:player.inCar?player.inCar.y:player.y,a:player.inCar?player.inCar.a:player.a,life:.8});player.wanted=Math.min(5,player.wanted+1);flash=.1;screenShake=3;for(let i=0;i<4;i++)particles.push({x:player.x,y:player.y,vx:(Math.random()-.5)*80,vy:(Math.random()-.5)*80,t:.3,color:'#fff4ad'})}
 function dist(a,b,c,d){return Math.hypot(a-c,b-d)}
-function update(dt){
-  let ax=0,ay=0;
-  if(keys.w||keys.arrowup)ay-=1;if(keys.s||keys.arrowdown)ay+=1;if(keys.a||keys.arrowleft)ax-=1;if(keys.d||keys.arrowright)ax+=1;
-  if(player.inCar){
-    const c=player.inCar;
-    if(ay<0)c.speed=Math.min(260,c.speed+180*dt);else if(ay>0)c.speed=Math.max(-100,c.speed-150*dt);else c.speed*=Math.pow(.985,dt*60);
-    if(ax&&Math.abs(c.speed)>5)c.a+=ax*2.2*dt*(c.speed>=0?1:-1);
-    c.x+=Math.cos(c.a)*c.speed*dt;c.y+=Math.sin(c.a)*c.speed*dt;c.x=Math.max(30,Math.min(world-30,c.x));c.y=Math.max(30,Math.min(world-30,c.y));player.x=c.x;player.y=c.y;
-  }else{
-    if(ax||ay){const l=Math.hypot(ax,ay)||1;ax/=l;ay/=l;player.vx=ax*150;player.vy=ay*150;player.a=Math.atan2(ay,ax)}else{player.vx*=.8;player.vy*=.8}
-    player.x+=player.vx*dt;player.y+=player.vy*dt;player.x=Math.max(20,Math.min(world-20,player.x));player.y=Math.max(20,Math.min(world-20,player.y));
-  }
-  for(const c of cars){if(c!==player.inCar){c.x+=Math.cos(c.a)*c.speed*dt;c.y+=Math.sin(c.a)*c.speed*dt;if(c.x<-50)c.x=world+50;if(c.x>world+50)c.x=-50;if(c.y<-50)c.y=world+50;if(c.y>world+50)c.y=-50}}
-  for(const p of people){if(!p.alive){p.hit-=dt;continue}p.x+=p.vx*dt;p.y+=p.vy*dt;if(p.x<20||p.x>world-20)p.vx*=-1;if(p.y<20||p.y>world-20)p.vy*=-1}
-  for(const s of shots){s.x+=Math.cos(s.a)*850*dt;s.y+=Math.sin(s.a)*850*dt;s.life-=dt;for(const p of people)if(p.alive&&dist(s.x,s.y,p.x,p.y)<12){p.alive=false;p.hit=5;player.money+=50;document.getElementById('money').textContent=player.money}}
-  for(let i=shots.length-1;i>=0;i--)if(shots[i].life<=0)shots.splice(i,1);
-  if(dist(player.x,player.y,checkpoint.x,checkpoint.y)<checkpoint.r){if(mission===0){mission=1;player.money+=500;document.getElementById('money').textContent=player.money;checkpoint={x:620,y:1700,r:55};toast('Mission complete · $500');document.getElementById('mission').textContent='MISSION 2 · Reach the marina garage'}else if(mission===1){mission=2;player.money+=1000;document.getElementById('money').textContent=player.money;checkpoint={x:1340,y:620,r:55};toast('Garage reached · $1000');document.getElementById('mission').textContent='MISSION 3 · Escape downtown'}else if(mission===2){mission=3;player.money+=2500;document.getElementById('money').textContent=player.money;checkpoint={x:1700,y:1340,r:55};toast('Downtown secured · $2500');document.getElementById('mission').textContent='MISSION 4 · Final delivery'}else{mission=4;player.money+=5000;document.getElementById('money').textContent=player.money;checkpoint=null;toast('HEIST COMPLETE · Vice Horizon is yours');document.getElementById('mission').textContent='FREE ROAM · Explore the city'}}
-  if(player.wanted>0)player.wanted-=dt*.035;
-  document.querySelector('#stars').textContent='★'.repeat(Math.ceil(player.wanted))+'☆'.repeat(5-Math.ceil(player.wanted));
-  document.getElementById('healthFill').style.width=player.health+'%';
-}
-
-function worldToScreen(x,y,cx,cy){return {x:W/2+(x-cx),y:H/2+(y-cy)}}
-function draw(){
-  ctx.clearRect(0,0,W,H);const cx=player.x,cy=player.y;
-  ctx.fillStyle='#f2dfbd';ctx.fillRect(0,0,W,H);
-  ctx.save();ctx.translate(W/2-cx,H/2-cy);
-  // water / island details
-  ctx.fillStyle='#39a7b8';ctx.fillRect(-500,-500,world+1000,world+1000);
-  ctx.fillStyle='#e6cfa0';ctx.fillRect(0,0,world,world);
-  ctx.fillStyle='#93c7a2';for(let i=0;i<12;i++){ctx.beginPath();ctx.arc(120+i*178,150+(i%3)*560,75+30*(i%4),0,6.28);ctx.fill()}
-  // roads
-  ctx.fillStyle='#2f3946';for(const x of roadXs)ctx.fillRect(x-52,-100,104,world+200);for(const y of roadYs)ctx.fillRect(-100,y-52,world+200,104);
-  ctx.strokeStyle='#e9e3cb';ctx.lineWidth=3;ctx.setLineDash([20,18]);ctx.lineCap='round';for(const x of roadXs){ctx.beginPath();ctx.moveTo(x,0);ctx.lineTo(x,world);ctx.stroke()}for(const y of roadYs){ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(world,y);ctx.stroke()}ctx.setLineDash([]);
-  // blocks
-  ctx.fillStyle='#b09d82';for(let gx=0;gx<4;gx++)for(let gy=0;gy<4;gy++){let x=roadXs[gx]+100,y=roadYs[gy]+100;if(gx<4&&gy<4){ctx.fillStyle=(gx+gy)%2?'#9d8e77':'#ac9a7d';ctx.fillRect(x,y,250,250);ctx.fillStyle='#6a7180';for(let bx=0;bx<2;bx++)for(let by=0;by<2;by++){ctx.fillRect(x+20+bx*120,y+20+by*120,88,88)}}}
-  // palm trees
-  ctx.fillStyle='#2c7b55';for(let i=0;i<32;i++){const x=40+(i*137)%2100,y=55+(i*291)%2100;if(!roadXs.some(r=>Math.abs(r-x)<90)&&!roadYs.some(r=>Math.abs(r-y)<90)){ctx.beginPath();ctx.arc(x,y,12,0,6.28);ctx.fill();ctx.fillStyle='#68a96c';ctx.beginPath();ctx.arc(x-8,y-5,12,0,6.28);ctx.fill();ctx.fillStyle='#2c7b55'}}
-  // checkpoint
-  if(checkpoint){ctx.globalAlpha=.65+.25*Math.sin(performance.now()/220);ctx.fillStyle='#ffcf4a';ctx.beginPath();ctx.arc(checkpoint.x,checkpoint.y,checkpoint.r,0,6.28);ctx.fill();ctx.globalAlpha=1;ctx.strokeStyle='#fff5b5';ctx.lineWidth=5;ctx.beginPath();ctx.arc(checkpoint.x,checkpoint.y,checkpoint.r,0,6.28);ctx.stroke()}
-  // cars
-  for(const c of cars){ctx.save();ctx.translate(c.x,c.y);ctx.rotate(c.a);ctx.fillStyle='rgba(0,0,0,.25)';ctx.fillRect(-19,-12,38,24);ctx.fillStyle=c.color;ctx.fillRect(-18,-11,36,22);ctx.fillStyle='#bde1e8';ctx.fillRect(4,-9,10,18);ctx.fillStyle='#111';ctx.fillRect(-13,-14,7,3);ctx.fillRect(8,-14,7,3);ctx.fillRect(-13,11,7,3);ctx.fillRect(8,11,7,3);ctx.restore()}
-  // people
-  for(const p of people){if(p.hit<-1)continue;ctx.fillStyle=p.alive?'#f1ae78':'#601d32';ctx.beginPath();ctx.arc(p.x,p.y,6,0,6.28);ctx.fill();if(p.alive){ctx.fillStyle='#1d3152';ctx.fillRect(p.x-5,p.y+5,10,12)}}
-  // shots
-  ctx.strokeStyle='#fff';ctx.lineWidth=3;for(const s of shots){ctx.beginPath();ctx.moveTo(s.x,s.y);ctx.lineTo(s.x-Math.cos(s.a)*18,s.y-Math.sin(s.a)*18);ctx.stroke()}
-  // player
-  ctx.save();ctx.translate(player.x,player.y);ctx.rotate(player.a);ctx.fillStyle='#ffcf4a';ctx.beginPath();ctx.arc(0,0,9,0,6.28);ctx.fill();ctx.fillStyle='#20263d';ctx.fillRect(-6,-7,12,14);ctx.restore();ctx.restore();
-  drawMap();
-}
-function drawMap(){mctx.clearRect(0,0,180,180);mctx.fillStyle='#273746';mctx.fillRect(0,0,180,180);const s=180/world;for(const x of roadXs){mctx.fillStyle='#9ba6ae';mctx.fillRect(x*s-4,0,8,180)}for(const y of roadYs){mctx.fillStyle='#9ba6ae';mctx.fillRect(0,y*s-4,180,8)}if(checkpoint){mctx.fillStyle='#ffd166';mctx.beginPath();mctx.arc(checkpoint.x*s,checkpoint.y*s,5,0,6.28);mctx.fill()}mctx.fillStyle='#fff';mctx.beginPath();mctx.moveTo(player.x*s,player.y*s-7);mctx.lineTo(player.x*s-5,player.y*s+5);mctx.lineTo(player.x*s+5,player.y*s+5);mctx.closePath();mctx.fill()}
+function completeMission(){if(mission<4){const reward=[500,1000,2500,5000][mission];player.money+=reward;toast(mission===3?'HEIST COMPLETE · $'+reward:'MISSION COMPLETE · $'+reward);mission++;checkpoint=mission===1?{x:600,y:2100,r:58}:mission===2?{x:2100,y:900,r:58}:mission===3?{x:1500,y:1500,r:58}:null;document.getElementById('missionName').textContent=missionNames[mission]}else mission=4}
+function update(dt){if(paused)return;player.inv=Math.max(0,player.inv-dt);flash=Math.max(0,flash-dt);screenShake*=.88;
+ let ax=0,ay=0;if(keys.w||keys.arrowup)ay=-1;if(keys.s||keys.arrowdown)ay=1;if(keys.a||keys.arrowleft)ax=-1;if(keys.d||keys.arrowright)ax=1;
+ if(player.inCar){const c=player.inCar;const accel=ay<0?190:ay>0?-130:0;if(accel)c.speed=Math.max(-105,Math.min(310,c.speed+accel*dt));else c.speed*=Math.pow(.986,dt*60);if(keys.shift)c.speed*=Math.pow(.94,dt*60);if(ax&&Math.abs(c.speed)>8)c.a+=ax*2.05*dt*(c.speed>=0?1:-1);c.x+=Math.cos(c.a)*c.speed*dt;c.y+=Math.sin(c.a)*c.speed*dt;if(c.x<25||c.x>WORLD-25||c.y<25||c.y>WORLD-25){c.x=Math.max(25,Math.min(WORLD-25,c.x));c.y=Math.max(25,Math.min(WORLD-25,c.y));c.speed*=-.25;if(player.inv<=0){player.health-=4;player.inv=.5}}player.x=c.x;player.y=c.y}else{if(ax||ay){const l=Math.hypot(ax,ay)||1;ax/=l;ay/=l;player.vx=ax*155;player.vy=ay*155;player.a=Math.atan2(ay,ax)}else{player.vx*=.82;player.vy*=.82}player.x+=player.vx*dt;player.y+=player.vy*dt;player.x=Math.max(20,Math.min(WORLD-20,player.x));player.y=Math.max(20,Math.min(WORLD-20,player.y))}
+ for(const c of cars){if(c===player.inCar)continue;c.x+=Math.cos(c.a)*c.speed*dt;c.y+=Math.sin(c.a)*c.speed*dt;if(c.x<-80)c.x=WORLD+80;if(c.x>WORLD+80)c.x=-80;if(c.y<-80)c.y=WORLD+80;if(c.y>WORLD+80)c.y=-80;if(player.inCar&&dist(c.x,c.y,player.x,player.y)<34&&player.inv<=0){player.health-=8;player.inv=.8;screenShake=7;c.speed*=-.4}}
+ if(player.wanted>0&&player.inCar){for(const c of cars)if(dist(c.x,c.y,player.x,player.y)<90&&Math.abs(c.speed)<10){/* visual traffic proximity */}}
+ for(const p of people){if(!p.alive){p.t-=dt;continue}p.x+=p.vx*dt;p.y+=p.vy*dt;if(p.x<20||p.x>WORLD-20)p.vx*=-1;if(p.y<20||p.y>WORLD-20)p.vy*=-1}
+ for(const s of shots){s.x+=Math.cos(s.a)*820*dt;s.y+=Math.sin(s.a)*820*dt;s.life-=dt;for(const p of people)if(p.alive&&dist(s.x,s.y,p.x,p.y)<11){p.alive=false;p.t=7;player.money+=25;document.getElementById('money').textContent=player.money;break}}
+ shots.forEach((s,i)=>{if(s.life<=0)shots.splice(i,1)});
+ for(const p of particles){p.x+=p.vx*dt;p.y+=p.vy*dt;p.t-=dt}for(let i=particles.length-1;i>=0;i--)if(particles[i].t<=0)particles.splice(i,1);
+ for(const p of pickups){p.t+=dt;if(p.active&&dist(player.x,player.y,p.x,p.y)<28){p.active=false;player.money+=100;document.getElementById('money').textContent=player.money;toast('CASH COLLECTED · $100')}}
+ if(checkpoint&&dist(player.x,player.y,checkpoint.x,checkpoint.y)<checkpoint.r)completeMission();
+ player.wanted=Math.max(0,player.wanted-dt*.035);document.getElementById('stars').textContent='★'.repeat(Math.ceil(player.wanted))+'☆'.repeat(5-Math.ceil(player.wanted));document.getElementById('healthFill').style.width=player.health+'%';document.getElementById('healthText').textContent=Math.max(0,Math.ceil(player.health));
+ const sp=player.inCar?Math.round(Math.abs(player.inCar.speed)*.58):0;document.getElementById('speedNum').textContent=sp;document.getElementById('gear').textContent=player.inCar?(sp===0?'N':player.inCar.speed<0?'R':'D'):'ON FOOT';
+ if(player.health<=0){player.health=100;player.money=Math.max(0,player.money-250);player.x=570;player.y=600;player.inCar=null;toast('HOSPITALIZED · $250 lost')}}
+function drawBuilding(x,y,w,h,accent){ctx.fillStyle='#101522';ctx.fillRect(x+8,y+10,w,h);ctx.fillStyle='#242938';ctx.fillRect(x,y,w,h);ctx.fillStyle='#30384a';ctx.fillRect(x+10,y+10,w-20,h-20);ctx.fillStyle=accent||'#ff72b8';for(let yy=y+20;yy<y+h-12;yy+=28)for(let xx=x+16;xx<x+w-12;xx+=30){ctx.globalAlpha=.45+((xx+yy)%3)*.12;ctx.fillRect(xx,yy,12,7)}ctx.globalAlpha=1}
+function drawMap(){const mw=mini.width,mh=mini.height,s=mw/WORLD;mctx.clearRect(0,0,mw,mh);mctx.fillStyle='#171d29';mctx.fillRect(0,0,mw,mh);mctx.fillStyle='#69717d';for(const r of roads){mctx.fillRect(r*s-5,0,10,mh);mctx.fillRect(0,r*s-5,mw,10)}if(checkpoint){mctx.fillStyle='#ff64b5';mctx.beginPath();mctx.arc(checkpoint.x*s,checkpoint.y*s,5,0,6.28);mctx.fill()}mctx.save();mctx.translate(player.x*s,player.y*s);mctx.rotate(player.a);mctx.fillStyle='#fff';mctx.beginPath();mctx.moveTo(7,0);mctx.lineTo(-5,-5);mctx.lineTo(-5,5);mctx.closePath();mctx.fill();mctx.restore()}
+function draw(){const sx=screenShake?(Math.random()-0.5)*screenShake:0,sy=screenShake?(Math.random()-0.5)*screenShake:0;ctx.clearRect(0,0,W,H);ctx.fillStyle='#080d18';ctx.fillRect(0,0,W,H);ctx.save();ctx.translate(W/2-player.x+sx,H/2-player.y+sy);
+ ctx.fillStyle='#26311f';ctx.fillRect(-300,-300,WORLD+600,WORLD+600);ctx.fillStyle='#bcae82';ctx.fillRect(0,0,WORLD,WORLD);
+ // blocks and roads
+ for(let bx=0;bx<roads.length-1;bx++)for(let by=0;by<roads.length-1;by++){const x=roads[bx]+75,y=roads[by]+75,w=roads[bx+1]-roads[bx]-150,h=roads[by+1]-roads[by]-150;if(w>0&&h>0)drawBuilding(x+(bx%2)*5,y+(by%2)*5,w,h,(bx+by)%3===0?'#45d4cd':'#ff72b8')}
+ ctx.fillStyle='#34404c';for(const r of roads)ctx.fillRect(r-58,-100,116,WORLD+200),ctx.fillRect(-100,r-58,WORLD+200,116);ctx.strokeStyle='#d5ca9b';ctx.lineWidth=3;ctx.setLineDash([22,18]);ctx.globalAlpha=.75;for(const r of roads){ctx.beginPath();ctx.moveTo(r,0);ctx.lineTo(r,WORLD);ctx.stroke();ctx.beginPath();ctx.moveTo(0,r);ctx.lineTo(WORLD,r);ctx.stroke()}ctx.setLineDash([]);ctx.globalAlpha=1;
+ // trees
+ ctx.fillStyle='#233d2a';for(let i=0;i<55;i++){const x=(i*151+90)%WORLD,y=(i*223+140)%WORLD;ctx.beginPath();ctx.arc(x,y,13,0,6.28);ctx.fill();ctx.fillStyle='#4b8855';ctx.beginPath();ctx.arc(x-5,y-4,10,0,6.28);ctx.fill();ctx.fillStyle='#233d2a'}
+ if(checkpoint){ctx.save();ctx.globalAlpha=.55+.35*Math.sin(performance.now()/170);ctx.fillStyle='#ff48ac';ctx.beginPath();ctx.arc(checkpoint.x,checkpoint.y,checkpoint.r,0,6.28);ctx.fill();ctx.restore();ctx.strokeStyle='#ffd1ec';ctx.lineWidth=5;ctx.beginPath();ctx.arc(checkpoint.x,checkpoint.y,checkpoint.r,0,6.28);ctx.stroke()}
+ for(const p of pickups)if(p.active){ctx.save();ctx.translate(p.x,p.y);ctx.rotate(p.t*2);ctx.fillStyle='#7df3a8';ctx.fillRect(-9,-9,18,18);ctx.strokeStyle='#eaffef';ctx.strokeRect(-12,-12,24,24);ctx.restore()}
+ for(const c of cars){ctx.save();ctx.translate(c.x,c.y);ctx.rotate(c.a);ctx.fillStyle='#05070c80';ctx.fillRect(-20,-12,40,24);ctx.fillStyle=c.color;ctx.beginPath();ctx.roundRect(-18,-11,36,22,5);ctx.fill();ctx.fillStyle='#9fd2df';ctx.fillRect(5,-9,8,18);ctx.fillStyle='#111827';ctx.fillRect(-11,-14,7,3);ctx.fillRect(8,-14,7,3);ctx.fillRect(-11,11,7,3);ctx.fillRect(8,11,7,3);ctx.restore()}
+ for(const p of people){if(p.t<0&&people.includes(p)){continue}ctx.globalAlpha=p.alive?1:.45;ctx.fillStyle=p.alive?'#e4a66d':'#3b192d';ctx.beginPath();ctx.arc(p.x,p.y,6,0,6.28);ctx.fill();if(p.alive){ctx.fillStyle='#d9e3ef';ctx.fillRect(p.x-5,p.y+5,10,11)}ctx.globalAlpha=1}
+ ctx.strokeStyle='#fff8d2';ctx.lineWidth=3;for(const s of shots){ctx.beginPath();ctx.moveTo(s.x,s.y);ctx.lineTo(s.x-Math.cos(s.a)*22,s.y-Math.sin(s.a)*22);ctx.stroke()}
+ for(const p of particles){ctx.globalAlpha=Math.max(0,p.t/.3);ctx.fillStyle=p.color;ctx.fillRect(p.x-2,p.y-2,4,4)}ctx.globalAlpha=1;
+ ctx.save();ctx.translate(player.x,player.y);ctx.rotate(player.a);ctx.fillStyle='#ffcf55';ctx.beginPath();ctx.arc(0,0,9,0,6.28);ctx.fill();ctx.fillStyle='#253047';ctx.fillRect(-6,-7,12,14);ctx.fillStyle='#8fd7e8';ctx.fillRect(4,-5,5,10);ctx.restore();ctx.restore();
+ if(paused){ctx.fillStyle='#080912cc';ctx.fillRect(0,0,W,H);ctx.fillStyle='#fff';ctx.textAlign='center';ctx.font='800 34px Barlow Condensed';ctx.fillText('PAUSED',W/2,H/2);ctx.font='14px Inter';ctx.fillText('PRESS P TO CONTINUE',W/2,H/2+32)}
+ if(flash>0){ctx.fillStyle='#fff1';ctx.fillRect(0,0,W,H)}drawMap();}
 let last=performance.now();function loop(t){const dt=Math.min(.033,(t-last)/1000);last=t;update(dt);draw();requestAnimationFrame(loop)}requestAnimationFrame(loop);
+// mobile controls
+let touchX=0,touchY=0;const pad=document.getElementById('leftPad');pad.addEventListener('pointerdown',e=>{pad.setPointerCapture(e.pointerId);moveTouch(e)});pad.addEventListener('pointermove',moveTouch);pad.addEventListener('pointerup',()=>{touchX=touchY=0});function moveTouch(e){const r=pad.getBoundingRect(),cx=r.left+r.width/2,cy=r.top+r.height/2;touchX=(e.clientX-cx)/60;touchY=(e.clientY-cy)/60}setInterval(()=>{if(touchY<-0.35){keys.w=true;keys.s=false}else if(touchY>0.35){keys.s=true;keys.w=false}else{keys.w=false;keys.s=false}if(touchX<-0.35){keys.a=true;keys.d=false}else if(touchX>0.35){keys.d=true;keys.a=false}else{keys.a=false;keys.d=false}},30);document.getElementById('enterBtn').addEventListener('pointerdown',enterExit);document.getElementById('fireBtn').addEventListener('pointerdown',shoot);
 </script>
 </body>
 </html>
