@@ -1,0 +1,117 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Vice Horizon</title>
+  <style>
+    * { box-sizing: border-box; }
+    body { margin: 0; overflow: hidden; background: #09101a; font-family: Inter, system-ui, sans-serif; }
+    canvas { display:block; width:100vw; height:100vh; }
+    #hud { position:fixed; inset:0; pointer-events:none; color:white; text-shadow:0 2px 4px #000; }
+    #top { position:absolute; left:24px; top:18px; }
+    #brand { font-size:14px; letter-spacing:.24em; font-weight:900; color:#e9c6ff; }
+    #mission { margin-top:8px; font-size:18px; font-weight:800; }
+    #minimap { position:absolute; right:24px; top:20px; width:180px; height:180px; border:3px solid rgba(255,255,255,.75); border-radius:50%; background:rgba(9,13,20,.84); overflow:hidden; box-shadow:0 8px 25px #0008; }
+    #stats { position:absolute; left:24px; bottom:24px; }
+    #health { width:220px; height:11px; border:2px solid #fff; background:#5b1635; transform:skew(-12deg); }
+    #healthFill { height:100%; background:linear-gradient(90deg,#ff416c,#ffca7a); transition:.2s; }
+    #cash { margin-top:8px; font-size:23px; font-weight:900; color:#86f7b2; }
+    #stars { position:absolute; right:28px; bottom:22px; font-size:26px; letter-spacing:5px; }
+    #controls { position:absolute; right:24px; bottom:64px; width:180px; text-align:right; font-size:12px; opacity:.8; }
+    #toast { position:absolute; left:50%; top:15%; transform:translateX(-50%); padding:12px 18px; background:#111827d9; border-radius:8px; border:1px solid #ffffff30; opacity:0; transition:.25s; font-weight:800; }
+    #toast.show { opacity:1; }
+  </style>
+</head>
+<body>
+  <canvas id="game"></canvas>
+  <div id="hud">
+    <div id="top"><div id="brand">VICE HORIZON</div><div id="mission">MISSION 1 · Reach the neon marker</div></div>
+    <canvas id="minimap"></canvas>
+    <div id="stats"><div id="health"><div id="healthFill"></div></div><div id="cash">$ <span id="money">0</span></div></div>
+    <div id="stars">☆☆☆☆☆</div>
+    <div id="controls">WASD / ARROWS · Move & Drive<br>E · Enter / Exit · F · Shoot</div>
+    <div id="toast"></div>
+  </div>
+<script>
+const canvas=document.getElementById('game'), ctx=canvas.getContext('2d');
+const mapCanvas=document.getElementById('minimap'), mctx=mapCanvas.getContext('2d');
+let W,H,DPR;
+function resize(){DPR=Math.min(devicePixelRatio||1,2); W=innerWidth;H=innerHeight;canvas.width=W*DPR;canvas.height=H*DPR;canvas.style.width=W+'px';canvas.style.height=H+'px';ctx.setTransform(DPR,0,0,DPR,0,0);mapCanvas.width=180;mapCanvas.height=180;}resize();addEventListener('resize',resize);
+
+const keys={};addEventListener('keydown',e=>{keys[e.key.toLower?e.key.toLower():e.key]=true;if(e.key==='e'||e.key==='E')enterExit();if(e.key==='f'||e.key==='F')shoot();});addEventListener('keyup',e=>keys[e.key.toLower?e.key.toLower():e.key]=false);
+const player={x:500,y:500,a:0,vx:0,vy:0,health:100,inCar:null,money:0,wanted:0};
+const cars=[],people=[],shots=[];
+const world=2200;
+const roadXs=[260,620,980,1340,1700];
+const roadYs=[260,620,980,1340,1700];
+
+function rnd(n){return Math.random()*n-n/2}
+for(let i=0;i<18;i++) cars.push({x:roadXs[i%5]+rnd(35),y:roadYs[(i*3)%5]+rnd(35),a:i%2?Math.PI/2:0,speed:35+Math.random()*25,color:['#ef476f','#06d6a0','#ffd166','#4cc9f0','#9d4edd'][i%5],occupied:false});
+for(let i=0;i<55;i++) people.push({x:80+Math.random()*(world-160),y:80+Math.random()*(world-160),a:Math.random()*6.28,vx:rnd(8),vy:rnd(8),alive:true,hit:0});
+
+let mission=0, checkpoint={x:1700,y:1700,r:55};
+function toast(t){const el=document.getElementById('toast');el.textContent=t;el.classList.add('show');setTimeout(()=>el.classList.remove('show'),1800)}
+
+function enterExit(){
+  if(player.inCar){player.inCar.occupied=false;player.x=player.inCar.x+Math.cos(player.inCar.a+Math.PI/2)*32;player.y=player.inCar.y+Math.sin(player.inCar.a+Math.PI/2)*32;player.inCar=null;toast('Exited vehicle');}
+  else{for(const c of cars){if(Math.hypot(c.x-player.x,c.y-player.y)<45){player.inCar=c;c.occupied=true;toast('Vehicle acquired');break}}}
+}
+function shoot(){shots.push({x:player.inCar?player.inCar.x:player.x,y:player.inCar?player.inCar.y:player.y,a:player.inCar?player.inCar.a:player.a,life:.7});player.wanted=Math.min(5,player.wanted+.5)}
+
+function dist(a,b,c,d){return Math.hypot(a-c,b-d)}
+function update(dt){
+  let ax=0,ay=0;
+  if(keys.w||keys.arrowup)ay-=1;if(keys.s||keys.arrowdown)ay+=1;if(keys.a||keys.arrowleft)ax-=1;if(keys.d||keys.arrowright)ax+=1;
+  if(player.inCar){
+    const c=player.inCar;
+    if(ay<0)c.speed=Math.min(260,c.speed+180*dt);else if(ay>0)c.speed=Math.max(-100,c.speed-150*dt);else c.speed*=Math.pow(.985,dt*60);
+    if(ax&&Math.abs(c.speed)>5)c.a+=ax*2.2*dt*(c.speed>=0?1:-1);
+    c.x+=Math.cos(c.a)*c.speed*dt;c.y+=Math.sin(c.a)*c.speed*dt;c.x=Math.max(30,Math.min(world-30,c.x));c.y=Math.max(30,Math.min(world-30,c.y));player.x=c.x;player.y=c.y;
+  }else{
+    if(ax||ay){const l=Math.hypot(ax,ay)||1;ax/=l;ay/=l;player.vx=ax*150;player.vy=ay*150;player.a=Math.atan2(ay,ax)}else{player.vx*=.8;player.vy*=.8}
+    player.x+=player.vx*dt;player.y+=player.vy*dt;player.x=Math.max(20,Math.min(world-20,player.x));player.y=Math.max(20,Math.min(world-20,player.y));
+  }
+  for(const c of cars){if(c!==player.inCar){c.x+=Math.cos(c.a)*c.speed*dt;c.y+=Math.sin(c.a)*c.speed*dt;if(c.x<-50)c.x=world+50;if(c.x>world+50)c.x=-50;if(c.y<-50)c.y=world+50;if(c.y>world+50)c.y=-50}}
+  for(const p of people){if(!p.alive){p.hit-=dt;continue}p.x+=p.vx*dt;p.y+=p.vy*dt;if(p.x<20||p.x>world-20)p.vx*=-1;if(p.y<20||p.y>world-20)p.vy*=-1}
+  for(const s of shots){s.x+=Math.cos(s.a)*850*dt;s.y+=Math.sin(s.a)*850*dt;s.life-=dt;for(const p of people)if(p.alive&&dist(s.x,s.y,p.x,p.y)<12){p.alive=false;p.hit=5;player.money+=50;document.getElementById('money').textContent=player.money}}
+  for(let i=shots.length-1;i>=0;i--)if(shots[i].life<=0)shots.splice(i,1);
+  if(dist(player.x,player.y,checkpoint.x,checkpoint.y)<checkpoint.r){if(mission===0){mission=1;player.money+=500;document.getElementById('money').textContent=player.money;checkpoint={x:620,y:1700,r:55};toast('Mission complete · $500');document.getElementById('mission').textContent='MISSION 2 · Reach the marina garage'}else if(mission===1){mission=2;player.money+=1000;document.getElementById('money').textContent=player.money;checkpoint={x:1340,y:620,r:55};toast('Garage reached · $1000');document.getElementById('mission').textContent='MISSION 3 · Escape downtown'}else if(mission===2){mission=3;player.money+=2500;document.getElementById('money').textContent=player.money;checkpoint={x:1700,y:1340,r:55};toast('Downtown secured · $2500');document.getElementById('mission').textContent='MISSION 4 · Final delivery'}else{mission=4;player.money+=5000;document.getElementById('money').textContent=player.money;checkpoint=null;toast('HEIST COMPLETE · Vice Horizon is yours');document.getElementById('mission').textContent='FREE ROAM · Explore the city'}}
+  if(player.wanted>0)player.wanted-=dt*.035;
+  document.querySelector('#stars').textContent='★'.repeat(Math.ceil(player.wanted))+'☆'.repeat(5-Math.ceil(player.wanted));
+  document.getElementById('healthFill').style.width=player.health+'%';
+}
+
+function worldToScreen(x,y,cx,cy){return {x:W/2+(x-cx),y:H/2+(y-cy)}}
+function draw(){
+  ctx.clearRect(0,0,W,H);const cx=player.x,cy=player.y;
+  ctx.fillStyle='#f2dfbd';ctx.fillRect(0,0,W,H);
+  ctx.save();ctx.translate(W/2-cx,H/2-cy);
+  // water / island details
+  ctx.fillStyle='#39a7b8';ctx.fillRect(-500,-500,world+1000,world+1000);
+  ctx.fillStyle='#e6cfa0';ctx.fillRect(0,0,world,world);
+  ctx.fillStyle='#93c7a2';for(let i=0;i<12;i++){ctx.beginPath();ctx.arc(120+i*178,150+(i%3)*560,75+30*(i%4),0,6.28);ctx.fill()}
+  // roads
+  ctx.fillStyle='#2f3946';for(const x of roadXs)ctx.fillRect(x-52,-100,104,world+200);for(const y of roadYs)ctx.fillRect(-100,y-52,world+200,104);
+  ctx.strokeStyle='#e9e3cb';ctx.lineWidth=3;ctx.setLineDash([20,18]);ctx.lineCap='round';for(const x of roadXs){ctx.beginPath();ctx.moveTo(x,0);ctx.lineTo(x,world);ctx.stroke()}for(const y of roadYs){ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(world,y);ctx.stroke()}ctx.setLineDash([]);
+  // blocks
+  ctx.fillStyle='#b09d82';for(let gx=0;gx<4;gx++)for(let gy=0;gy<4;gy++){let x=roadXs[gx]+100,y=roadYs[gy]+100;if(gx<4&&gy<4){ctx.fillStyle=(gx+gy)%2?'#9d8e77':'#ac9a7d';ctx.fillRect(x,y,250,250);ctx.fillStyle='#6a7180';for(let bx=0;bx<2;bx++)for(let by=0;by<2;by++){ctx.fillRect(x+20+bx*120,y+20+by*120,88,88)}}}
+  // palm trees
+  ctx.fillStyle='#2c7b55';for(let i=0;i<32;i++){const x=40+(i*137)%2100,y=55+(i*291)%2100;if(!roadXs.some(r=>Math.abs(r-x)<90)&&!roadYs.some(r=>Math.abs(r-y)<90)){ctx.beginPath();ctx.arc(x,y,12,0,6.28);ctx.fill();ctx.fillStyle='#68a96c';ctx.beginPath();ctx.arc(x-8,y-5,12,0,6.28);ctx.fill();ctx.fillStyle='#2c7b55'}}
+  // checkpoint
+  if(checkpoint){ctx.globalAlpha=.65+.25*Math.sin(performance.now()/220);ctx.fillStyle='#ffcf4a';ctx.beginPath();ctx.arc(checkpoint.x,checkpoint.y,checkpoint.r,0,6.28);ctx.fill();ctx.globalAlpha=1;ctx.strokeStyle='#fff5b5';ctx.lineWidth=5;ctx.beginPath();ctx.arc(checkpoint.x,checkpoint.y,checkpoint.r,0,6.28);ctx.stroke()}
+  // cars
+  for(const c of cars){ctx.save();ctx.translate(c.x,c.y);ctx.rotate(c.a);ctx.fillStyle='rgba(0,0,0,.25)';ctx.fillRect(-19,-12,38,24);ctx.fillStyle=c.color;ctx.fillRect(-18,-11,36,22);ctx.fillStyle='#bde1e8';ctx.fillRect(4,-9,10,18);ctx.fillStyle='#111';ctx.fillRect(-13,-14,7,3);ctx.fillRect(8,-14,7,3);ctx.fillRect(-13,11,7,3);ctx.fillRect(8,11,7,3);ctx.restore()}
+  // people
+  for(const p of people){if(p.hit<-1)continue;ctx.fillStyle=p.alive?'#f1ae78':'#601d32';ctx.beginPath();ctx.arc(p.x,p.y,6,0,6.28);ctx.fill();if(p.alive){ctx.fillStyle='#1d3152';ctx.fillRect(p.x-5,p.y+5,10,12)}}
+  // shots
+  ctx.strokeStyle='#fff';ctx.lineWidth=3;for(const s of shots){ctx.beginPath();ctx.moveTo(s.x,s.y);ctx.lineTo(s.x-Math.cos(s.a)*18,s.y-Math.sin(s.a)*18);ctx.stroke()}
+  // player
+  ctx.save();ctx.translate(player.x,player.y);ctx.rotate(player.a);ctx.fillStyle='#ffcf4a';ctx.beginPath();ctx.arc(0,0,9,0,6.28);ctx.fill();ctx.fillStyle='#20263d';ctx.fillRect(-6,-7,12,14);ctx.restore();ctx.restore();
+  drawMap();
+}
+function drawMap(){mctx.clearRect(0,0,180,180);mctx.fillStyle='#273746';mctx.fillRect(0,0,180,180);const s=180/world;for(const x of roadXs){mctx.fillStyle='#9ba6ae';mctx.fillRect(x*s-4,0,8,180)}for(const y of roadYs){mctx.fillStyle='#9ba6ae';mctx.fillRect(0,y*s-4,180,8)}if(checkpoint){mctx.fillStyle='#ffd166';mctx.beginPath();mctx.arc(checkpoint.x*s,checkpoint.y*s,5,0,6.28);mctx.fill()}mctx.fillStyle='#fff';mctx.beginPath();mctx.moveTo(player.x*s,player.y*s-7);mctx.lineTo(player.x*s-5,player.y*s+5);mctx.lineTo(player.x*s+5,player.y*s+5);mctx.closePath();mctx.fill()}
+let last=performance.now();function loop(t){const dt=Math.min(.033,(t-last)/1000);last=t;update(dt);draw();requestAnimationFrame(loop)}requestAnimationFrame(loop);
+</script>
+</body>
+</html>
